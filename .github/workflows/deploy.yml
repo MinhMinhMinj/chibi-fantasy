@@ -1,4 +1,5 @@
 
+
 name: Build CHIBI FANTASY Web
 
 on:
@@ -14,6 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,47 +33,58 @@ jobs:
       - name: Create Web export preset
         run: |
           cat > game/chibi_fantasy_godot/export_presets.cfg <<'EOF'
-          [preset.0]
-          name="Web"
-          platform="Web"
-          runnable=true
-          dedicated_server=false
-          custom_features=""
-          export_filter="all_resources"
-          include_filter=""
-          exclude_filter=""
-          export_path="build/index.html"
-          encryption_include_filters=""
-          encryption_exclude_filters=""
-          encrypt_pck=false
-          encrypt_directory=false
+[preset.0]
+name="Web"
+platform="Web"
+runnable=true
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_path="build/index.html"
+encryption_include_filters=""
+encryption_exclude_filters=""
+encrypt_pck=false
+encrypt_directory=false
 
-          [preset.0.options]
-          custom_template/debug=""
-          custom_template/release=""
-          variant/extensions_support=false
-          vram_texture_compression/for_desktop=false
-          vram_texture_compression/for_mobile=false
-          html/export_icon=true
-          html/custom_html_shell=""
-          html/head_include=""
-          html/canvas_resize_policy=2
-          html/focus_canvas_on_start=true
-          html/experimental_virtual_keyboard=false
-          progressive_web_app/enabled=false
-          
+[preset.0.options]
+custom_template/debug=""
+custom_template/release=""
+variant/extensions_support=false
+vram_texture_compression/for_desktop=false
+vram_texture_compression/for_mobile=false
+html/export_icon=true
+html/custom_html_shell=""
+html/head_include=""
+html/canvas_resize_policy=2
+html/focus_canvas_on_start=true
+html/experimental_virtual_keyboard=false
+progressive_web_app/enabled=false
+EOF
+
       - name: Import project
         working-directory: game/chibi_fantasy_godot
-        run: godot --headless --editor --path . --quit
-        
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee import.log
+          if grep -q "ERROR:" import.log; then
+            echo "Godot import failed!"
+            exit 1
+          fi
+
       - name: Export Web
         working-directory: game/chibi_fantasy_godot
         run: |
+          set -e
           mkdir -p build
           godot --headless --path . --export-release "Web" build/index.html
+          test -f build/index.html
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
